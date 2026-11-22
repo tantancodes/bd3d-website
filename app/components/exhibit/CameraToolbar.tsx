@@ -4,6 +4,7 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  PenTool,
   Plus,
   RotateCcw,
   ScanLine,
@@ -20,6 +21,10 @@ type Props = {
   expanded: boolean;
   onToggleExpanded: () => void;
   expandRef: React.Ref<HTMLButtonElement>;
+  editing: boolean;
+  onToggleEditor: () => void;
+  /** The editor needs the model on screen to raycast against. */
+  editorAvailable: boolean;
 };
 
 /** Viewer controls. Every camera action is available without dragging. */
@@ -32,6 +37,9 @@ export default function CameraToolbar({
   expanded,
   onToggleExpanded,
   expandRef,
+  editing,
+  onToggleEditor,
+  editorAvailable,
 }: Props) {
   return (
     <div className="toolbar" role="toolbar" aria-label="Model controls">
@@ -97,6 +105,17 @@ export default function CameraToolbar({
       >
         <SunMedium size={15} />
         <span>Light</span>
+      </button>
+      <button
+        className="toolbar__toggle"
+        onClick={onToggleEditor}
+        disabled={!editorAvailable}
+        aria-label={editing ? 'Leave editor mode' : 'Annotate and measure'}
+        aria-pressed={editing}
+        title="Annotate and measure (E)"
+      >
+        <PenTool size={15} />
+        <span>Edit</span>
       </button>
       <button
         ref={expandRef}

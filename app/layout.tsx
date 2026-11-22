@@ -7,6 +7,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/site.css';
 import './styles/viewer.css';
+import './styles/editor.css';
 
 const description =
   'Six ancient Egyptian coffins as interactive 3D models, with their inscriptions mapped to the surface and read in hieroglyphs, transliteration and translation.';

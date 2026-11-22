@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { canCompose } from '@/lib/editor/quadrat';
+import ComposedHieroglyphs from './ComposedHieroglyphs';
 declare global {
   interface Window {
     parseResLite: (s: string) => unknown;
@@ -18,12 +20,15 @@ export default function Hieroglyphs({
   label,
   ready,
   unavailable,
+  compose = false,
 }: {
   value: string;
   unicode?: string;
   label: string;
   ready: boolean;
   unavailable?: boolean;
+  /** Lay out Unicode text as quadrats instead of relying on the subset composed font. */
+  compose?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null),
     [failed, setFailed] = useState(false);
@@ -58,7 +63,9 @@ export default function Hieroglyphs({
       tabIndex={0}
       aria-label="Scrollable hieroglyphic transcription"
     >
-      {unicode ? (
+      {unicode && compose && canCompose(unicode) ? (
+        <ComposedHieroglyphs text={unicode} label={label} />
+      ) : unicode ? (
         <span
           className="unicode-hieroglyphs"
           role="img"

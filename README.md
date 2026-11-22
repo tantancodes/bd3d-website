@@ -19,7 +19,8 @@ Read ancient Egyptian coffins where the words were written. BD3D is a research v
 - **Raking light.** Direction and elevation controls plus presets, using real lighting on the scanned geometry.
 - **Collection search** across translations, transliterations, notes and vocabulary for all six objects.
 - **Shareable views.** The URL holds the selected region, camera view and light (`/exhibits/psamtikseneb?region=text%3Acenter&light=180,12`).
-- **Keyboard-first.** `R` reset · `1`–`5` views · `[` `]` locations · `O` outlines · `L` light · `F` expand · `/` search · `?` help.
+- **Editor mode.** Draw a region on the surface by clicking points: the edges are draped onto the mesh by raycasting, so outlines follow the carving and lengths are measured along the surface. Annotate it as an inscription, story or vocabulary entry (hieroglyphs typed in Manuel de Codage, laid out as quadrats), or add it as another location of an existing entry. Measure paths along the surface against the straight line, and calibrate the scale from a known length. Drafts stay separate from the edition and export in its schema ([details](docs/EDITOR.md)).
+- **Keyboard-first.** `R` reset · `1`–`5` views · `[` `]` locations · `O` outlines · `L` light · `F` expand · `E` editor · `/` search · `?` help.
 
 ## Engineering highlights
 
@@ -31,7 +32,7 @@ Read ancient Egyptian coffins where the words were written. BD3D is a research v
 | **Batched overlays**                  | Region outlines in at most four draw calls (one per state) instead of up to 265.                                                                                                                                                                         |
 | **Faithful colour**                   | Khronos PBR Neutral tone mapping, sRGB textures, image-based ambient light, viewer-relative key and fill lights.                                                                                                                                         |
 | **Validated research data**           | zod schema and two-way link checks on every edition at build time.                                                                                                                                                                                       |
-| **Tests**                             | 82 unit tests, 46 Playwright end-to-end tests with axe accessibility scans, all in CI.                                                                                                                                                                   |
+| **Tests**                             | 96 unit tests, 46 Playwright end-to-end tests with axe accessibility scans, all in CI.                                                                                                                                                                   |
 
 ### Measured results
 

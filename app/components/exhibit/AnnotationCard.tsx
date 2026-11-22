@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { isDraftId } from '@/lib/editor/drafts';
 import type { Annotation } from '@/lib/data/schema';
 import { displayTitle, showsLayer } from '@/lib/annotations';
 import { gloss } from '@/lib/vocabulary';
@@ -15,6 +16,8 @@ type Props = {
   state: ExhibitState;
   rendererReady: boolean;
   rendererFailed: boolean;
+  onRemoveDraftEntry: (entryId: string) => void;
+  onRemoveDraftRegion: (regionId: string) => void;
 };
 
 /** One entry in the reading panel: title, locations, note and interlinear lines. */
@@ -26,7 +29,11 @@ export default function AnnotationCard({
   state,
   rendererReady,
   rendererFailed,
+  onRemoveDraftEntry,
+  onRemoveDraftRegion,
 }: Props) {
+  const draft = isDraftId(entry.id);
+  const draftLocation = !!state.selected && isDraftId(state.selected) && !draft;
   const locations = entry.areaIds.length;
   const vocabulary = entry.kind === 'vocabulary';
   const position = state.selected ? entry.areaIds.indexOf(state.selected) : -1;
@@ -46,6 +53,7 @@ export default function AnnotationCard({
         <span className={`annotation-heading${vocabulary ? ' translit' : ''}`}>
           {vocabulary ? entry.title : displayTitle(entry)}
         </span>
+        {draft && <span className="draft-badge">Draft</span>}
         {locations > 1 && <span className="annotation-count">{locations}</span>}
       </button>
       {vocabulary && <p className="annotation-gloss">{gloss(entry)}</p>}
@@ -55,6 +63,18 @@ export default function AnnotationCard({
             Location {position + 1} of {locations}
           </span>
           <div>
+            {(draft || draftLocation) && (
+              <button
+                className="icon-button icon-button--small"
+                onClick={() =>
+                  draft ? onRemoveDraftEntry(entry.id) : onRemoveDraftRegion(state.selected!)
+                }
+                aria-label={draft ? 'Delete this draft entry' : 'Delete this drafted location'}
+                title={draft ? 'Delete draft entry' : 'Delete drafted location'}
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
             <button
               className="icon-button icon-button--small"
               disabled={locations < 2}
@@ -92,6 +112,7 @@ export default function AnnotationCard({
                   unicode={fragment.hieroglyphUnicode}
                   value={fragment.hieroglyphs}
                   label={fragment.transliteration || fragment.translation}
+                  compose={draft}
                 />
               )}
             {showsLayer(state.layer, 'Transliteration') && fragment.transliteration && (

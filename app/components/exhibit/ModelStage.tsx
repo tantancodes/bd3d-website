@@ -15,6 +15,10 @@ import InspectPanel from './InspectPanel';
 import ViewSwitcher from './ViewSwitcher';
 import type { ExhibitState } from './useExhibitState';
 import { useExpandedStage } from './useExpandedStage';
+import EditorBar from './EditorBar';
+import type { SurfaceEditor } from './useSurfaceEditor';
+import type { EditorView } from '../viewer/EditorLayer';
+import { formatLength } from '@/lib/scene/surface';
 
 // WebGL only runs in the browser; the reading panel renders on the server meanwhile.
 const ModelRoom = dynamic(() => import('../viewer/ModelRoom'), {
@@ -40,6 +44,7 @@ type Props = {
   onQuality: (setting: QualitySetting) => void;
   onReady: () => void;
   modelReady: boolean;
+  editor: SurfaceEditor;
 };
 
 export default function ModelStage({
@@ -56,6 +61,7 @@ export default function ModelStage({
   onQuality,
   onReady,
   modelReady,
+  editor,
 }: Props) {
   const [maxTextureSize, setMaxTextureSize] = useState<number | null>(null);
   const [shownTier, setShownTier] = useState<TextureTier | null>(null);
@@ -70,12 +76,21 @@ export default function ModelStage({
   const profile = resolved ? QUALITY[resolved] : null;
   const onCapabilities = useCallback((size: number) => setMaxTextureSize(size), []);
 
+  const { active, tool, picks, path, finished, calibration } = editor;
+  const editorView = useMemo<EditorView | null>(
+    () =>
+      active
+        ? { tool, picks, path, finished, format: (units) => formatLength(units, calibration) }
+        : null,
+    [active, tool, picks, path, finished, calibration],
+  );
+
   return (
     <section
       ref={stage}
       role={expanded ? 'dialog' : 'region'}
       aria-modal={expanded || undefined}
-      className="model-stage"
+      className={`model-stage${editor.active ? ' is-editing' : ''}`}
       data-model-ready={modelReady}
       data-texture-tier={shownTier ?? ''}
       aria-label={`Interactive 3D model of ${coffin.name}`}
@@ -101,11 +116,15 @@ export default function ModelStage({
         shadows={resolved !== null && resolved !== 'low'}
         onSelect={state.selectRegion}
         onHover={state.hoverRegion}
+        editor={editorView}
+        onSurfacePick={editor.addPick}
+        surfaceApiRef={editor.api}
       />
 
       <p className="stage-chip stage-chip--meta">
         {data.areas.length} regions · {data.annotations.length} entries
       </p>
+      {editor.active && <EditorBar editor={editor} />}
       <div className="stage-views">
         <ViewSwitcher active={state.view} onView={(view) => state.sendCamera(`view:${view}`)} />
       </div>
@@ -132,10 +151,23 @@ export default function ModelStage({
           expanded={expanded}
           onToggleExpanded={() => onExpandedChange(!expanded)}
           expandRef={expandButton}
+          editing={editor.active}
+          onToggleEditor={editor.toggle}
+          editorAvailable={modelReady}
         />
       </div>
       <p className="stage-hint" aria-hidden="true">
-        Drag to orbit · Scroll to zoom · <kbd>?</kbd> shortcuts
+        {editor.active ? (
+          editor.tool === 'region' ? (
+            'Click to add points · Enter closes · ⌫ undo'
+          ) : (
+            'Click along the surface · Enter finishes · ⌫ undo'
+          )
+        ) : (
+          <>
+            Drag to orbit · Scroll to zoom · <kbd>?</kbd> shortcuts
+          </>
+        )}
       </p>
     </section>
   );

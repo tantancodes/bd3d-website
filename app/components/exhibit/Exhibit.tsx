@@ -1,13 +1,16 @@
 'use client';
 import Link from 'next/link';
 import Script from 'next/script';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Keyboard, Link2, Search } from 'lucide-react';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { collection, type Coffin } from '@/lib/collection';
 import type { CoffinData } from '@/lib/data/schema';
 import type { DisplayModelAssets } from '@/lib/data/display-assets';
 import { parseViewerLink, serializeViewerLink } from '@/lib/url-state';
+import { mergeDrafts } from '@/lib/editor/drafts';
+import AnnotationComposer from './AnnotationComposer';
+import { useSurfaceEditor } from './useSurfaceEditor';
 import ModelStage from './ModelStage';
 import { NextExhibitLink, ObjectContext } from './ObjectContext';
 import ReadingPanel from './ReadingPanel';
@@ -29,7 +32,10 @@ export default function Exhibit({
   assets: DisplayModelAssets;
 }) {
   const reduced = !!useReducedMotion();
-  const state = useExhibitState(data, reduced);
+  const editor = useSurfaceEditor(coffin.slug, data.source);
+  // The viewer reads the source edition with the editor's drafts merged in.
+  const edition = useMemo(() => mergeDrafts(data, editor.layer), [data, editor.layer]);
+  const state = useExhibitState(edition, reduced);
   const [expanded, setExpanded] = useState(false);
   const [inspectOpen, setInspectOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -47,13 +53,22 @@ export default function Exhibit({
 
   const onModelReady = useCallback(() => setModelReady(true), []);
 
+  // Select a region as soon as it has been saved and merged into the edition.
+  const { savedRegion, clearSaved } = editor;
+  const { selectRegion } = state;
+  useEffect(() => {
+    if (!savedRegion || !edition.areas.some((a) => a.id === savedRegion)) return;
+    selectRegion(savedRegion);
+    clearSaved();
+  }, [savedRegion, edition.areas, selectRegion, clearSaved]);
+
   // Open a shared link once the model is on screen.
   const { applyLink } = state;
   useEffect(() => {
     if (!modelReady || linkApplied.current) return;
     linkApplied.current = true;
-    applyLink(parseViewerLink(window.location.search, new Set(data.areas.map((a) => a.id))));
-  }, [modelReady, applyLink, data.areas]);
+    applyLink(parseViewerLink(window.location.search, new Set(edition.areas.map((a) => a.id))));
+  }, [modelReady, applyLink, edition.areas]);
 
   // Keep the address bar shareable.
   const light = state.lighting.kind === 'raking' ? state.lighting : undefined;
@@ -82,6 +97,7 @@ export default function Exhibit({
   useViewerShortcuts({
     onEscape: () => {
       if (shortcutsOpen) return setShortcutsOpen(false);
+      if (editor.active) return editor.escape();
       if (state.openWord) state.closeWord();
       setInspectOpen(false);
       setExpanded(false);
@@ -97,6 +113,7 @@ export default function Exhibit({
       search.current?.focus();
     },
     onShowShortcuts: () => setShortcutsOpen(true),
+    onToggleEditor: () => modelReady && editor.toggle(),
   });
 
   return (
@@ -189,15 +206,27 @@ export default function Exhibit({
           onQuality={setQuality}
           onReady={onModelReady}
           modelReady={modelReady}
+          editor={editor}
         />
-        <ReadingPanel
-          ref={search}
-          coffin={coffin}
-          data={data}
-          state={state}
-          rendererReady={rendererReady}
-          rendererFailed={rendererFailed}
-        />
+        {editor.composing ? (
+          <AnnotationComposer
+            editor={editor}
+            entries={edition.annotations}
+            rendererReady={rendererReady}
+            rendererFailed={rendererFailed}
+          />
+        ) : (
+          <ReadingPanel
+            ref={search}
+            coffin={coffin}
+            data={edition}
+            state={state}
+            rendererReady={rendererReady}
+            rendererFailed={rendererFailed}
+            onRemoveDraftEntry={editor.removeEntry}
+            onRemoveDraftRegion={editor.removeRegion}
+          />
+        )}
       </main>
 
       <ObjectContext coffin={coffin} data={data} assets={assets} />

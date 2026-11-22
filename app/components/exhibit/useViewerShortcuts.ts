@@ -12,6 +12,7 @@ export type ShortcutHandlers = {
   onCycle: (delta: number) => void;
   onFocusSearch: () => void;
   onShowShortcuts: () => void;
+  onToggleEditor: () => void;
 };
 
 export const SHORTCUTS: { keys: string[]; label: string }[] = [
@@ -21,9 +22,12 @@ export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['O'], label: 'Show or hide region outlines' },
   { keys: ['L'], label: 'Lighting and quality panel' },
   { keys: ['F'], label: 'Expand the model' },
+  { keys: ['E'], label: 'Editor: draw regions and measure on the surface' },
+  { keys: ['Enter'], label: 'Editor: close the region or finish the measurement' },
+  { keys: ['⌫'], label: 'Editor: remove the last point' },
   { keys: ['/'], label: 'Search this object’s annotations' },
   { keys: ['?'], label: 'Show these shortcuts' },
-  { keys: ['Esc'], label: 'Close panels and expanded view' },
+  { keys: ['Esc'], label: 'Clear the shape, leave the editor, close panels' },
 ];
 
 function isTyping(target: EventTarget | null) {
@@ -54,6 +58,7 @@ export function useViewerShortcuts(handlers: ShortcutHandlers) {
         o: h.onToggleRegions,
         f: h.onToggleExpanded,
         l: h.onToggleInspect,
+        e: h.onToggleEditor,
         '[': () => h.onCycle(-1),
         ']': () => h.onCycle(1),
         '/': h.onFocusSearch,

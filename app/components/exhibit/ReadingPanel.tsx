@@ -18,11 +18,13 @@ type Props = {
   state: ExhibitState;
   rendererReady: boolean;
   rendererFailed: boolean;
+  onRemoveDraftEntry: (entryId: string) => void;
+  onRemoveDraftRegion: (regionId: string) => void;
 };
 
 /** The inspector: object label, annotation tabs, search and the reading list. */
 const ReadingPanel = forwardRef<HTMLInputElement, Props>(function ReadingPanel(
-  { coffin, data, state, rendererReady, rendererFailed },
+  { coffin, data, state, rendererReady, rendererFailed, onRemoveDraftEntry, onRemoveDraftRegion },
   searchRef,
 ) {
   const { tab, query, results, annotation } = state;
@@ -116,6 +118,8 @@ const ReadingPanel = forwardRef<HTMLInputElement, Props>(function ReadingPanel(
             state={state}
             rendererReady={rendererReady}
             rendererFailed={rendererFailed}
+            onRemoveDraftEntry={onRemoveDraftEntry}
+            onRemoveDraftRegion={onRemoveDraftRegion}
           />
         ))}
         {!results.length && (
